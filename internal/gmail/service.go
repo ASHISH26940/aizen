@@ -19,7 +19,10 @@ import (
 	"time"
 )
 
-const gmailScope = "https://www.googleapis.com/auth/gmail.readonly"
+const (
+	gmailScope    = "https://www.googleapis.com/auth/gmail.readonly"
+	calendarScope = "https://www.googleapis.com/auth/calendar.readonly"
+)
 
 type Account struct {
 	Name         string `json:"name"`
@@ -43,6 +46,22 @@ type Summary struct {
 	TodayCount   int
 	SampledMails []Message
 	Analysis     string
+}
+
+type Event struct {
+	ID          string
+	Summary     string
+	Description string
+	Location    string
+	Start       time.Time
+	End         time.Time
+	AllDay      bool
+}
+
+type CalendarSummary struct {
+	Account    Account
+	TodayCount int
+	Events     []Event
 }
 
 type AuthSession struct {
@@ -166,7 +185,7 @@ func (s *Service) AnalyzeToday(ctx context.Context, account Account, summarizeCo
 	}
 
 	s.reportProgress("Refreshing Gmail access token...")
-	token, err := s.refreshAccessToken(ctx, account)
+	token, err := s.refreshAccessToken(ctx, account, gmailScope)
 	if err != nil {
 		return Summary{}, err
 	}
@@ -218,7 +237,35 @@ func (s *Service) AnalyzeToday(ctx context.Context, account Account, summarizeCo
 	return summary, nil
 }
 
-func (s *Service) refreshAccessToken(ctx context.Context, account Account) (string, error) {
+func (s *Service) AnalyzeCalendarToday(ctx context.Context, account Account, tz *time.Location) (CalendarSummary, error) {
+	if tz == nil {
+		tz = time.Local
+	}
+
+	s.reportProgress("Refreshing Google Calendar access token...")
+	token, err := s.refreshAccessToken(ctx, account, calendarScope)
+	if err != nil {
+		return CalendarSummary{}, err
+	}
+
+	now := time.Now().In(tz)
+	startOfDay := time.Date(now.Year(), now.Month(), now.Day(), 0, 0, 0, 0, tz)
+	endOfDay := startOfDay.Add(24 * time.Hour)
+
+	s.reportProgress("Pulling today's calendar events...")
+	events, err := s.listCalendarEvents(ctx, account.Email, token, startOfDay, endOfDay)
+	if err != nil {
+		return CalendarSummary{}, err
+	}
+
+	return CalendarSummary{
+		Account:    account,
+		TodayCount: len(events),
+		Events:     events,
+	}, nil
+}
+
+func (s *Service) refreshAccessToken(ctx context.Context, account Account, requiredScopes ...string) (string, error) {
 	if looksLikePlaceholder(account.RefreshToken) {
 		return "", fmt.Errorf("gmail account %q still has the example refresh token; run `aizen gmail auth --account %s` first", account.Name, account.Name)
 	}
@@ -263,8 +310,12 @@ func (s *Service) refreshAccessToken(ctx context.Context, account Account) (stri
 		return "", errors.New("gmail token refresh returned empty access token")
 	}
 
-	if tokenResp.Scope != "" && !strings.Contains(tokenResp.Scope, gmailScope) {
-		return "", fmt.Errorf("gmail account %q token is missing %s scope", account.Name, gmailScope)
+	if tokenResp.Scope != "" {
+		for _, scope := range requiredScopes {
+			if !strings.Contains(tokenResp.Scope, scope) {
+				return "", fmt.Errorf("google token for %q is missing %s; run `aizen gmail auth --account %s` again", account.Name, scope, account.Name)
+			}
+		}
 	}
 
 	return tokenResp.AccessToken, nil
@@ -346,7 +397,7 @@ func (s *Service) StartAuthSession(account Account) (*AuthSession, error) {
 	values.Set("client_id", account.ClientID)
 	values.Set("redirect_uri", redirectURL)
 	values.Set("response_type", "code")
-	values.Set("scope", gmailScope)
+	values.Set("scope", strings.Join([]string{gmailScope, calendarScope}, " "))
 	values.Set("access_type", "offline")
 	values.Set("prompt", "consent")
 	values.Set("include_granted_scopes", "true")
@@ -414,11 +465,79 @@ func (s *Service) exchangeCodeForRefreshToken(ctx context.Context, account Accou
 		return "", errors.New("google did not return a refresh token; revoke app access and try again")
 	}
 
-	if tokenResp.Scope != "" && !strings.Contains(tokenResp.Scope, gmailScope) {
-		return "", fmt.Errorf("gmail account %q token is missing %s scope", account.Name, gmailScope)
+	if tokenResp.Scope != "" {
+		for _, scope := range []string{gmailScope, calendarScope} {
+			if !strings.Contains(tokenResp.Scope, scope) {
+				return "", fmt.Errorf("google token for %q is missing %s scope", account.Name, scope)
+			}
+		}
 	}
 
 	return tokenResp.RefreshToken, nil
+}
+
+func (s *Service) listCalendarEvents(ctx context.Context, userEmail, accessToken string, start, end time.Time) ([]Event, error) {
+	values := url.Values{}
+	values.Set("singleEvents", "true")
+	values.Set("orderBy", "startTime")
+	values.Set("timeMin", start.Format(time.RFC3339))
+	values.Set("timeMax", end.Format(time.RFC3339))
+	values.Set("maxResults", "100")
+
+	endpoint := fmt.Sprintf("https://www.googleapis.com/calendar/v3/calendars/%s/events?%s", url.PathEscape("primary"), values.Encode())
+
+	req, err := http.NewRequestWithContext(ctx, http.MethodGet, endpoint, nil)
+	if err != nil {
+		return nil, err
+	}
+
+	req.Header.Set("Authorization", "Bearer "+accessToken)
+
+	resp, err := s.httpClient.Do(req)
+	if err != nil {
+		return nil, err
+	}
+	defer resp.Body.Close()
+
+	body, err := io.ReadAll(resp.Body)
+	if err != nil {
+		return nil, err
+	}
+
+	if resp.StatusCode != http.StatusOK {
+		return nil, fmt.Errorf("calendar list failed for %s: %s", userEmail, string(body))
+	}
+
+	var calendarResp struct {
+		Items []struct {
+			ID          string `json:"id"`
+			Summary     string `json:"summary"`
+			Description string `json:"description"`
+			Location    string `json:"location"`
+			Start       struct {
+				Date     string `json:"date"`
+				DateTime string `json:"dateTime"`
+			} `json:"start"`
+			End struct {
+				Date     string `json:"date"`
+				DateTime string `json:"dateTime"`
+			} `json:"end"`
+		} `json:"items"`
+	}
+	if err := json.Unmarshal(body, &calendarResp); err != nil {
+		return nil, err
+	}
+
+	events := make([]Event, 0, len(calendarResp.Items))
+	for _, item := range calendarResp.Items {
+		event, err := parseCalendarEvent(item.ID, item.Summary, item.Description, item.Location, item.Start.DateTime, item.Start.Date, item.End.DateTime, item.End.Date)
+		if err != nil {
+			return nil, err
+		}
+		events = append(events, event)
+	}
+
+	return events, nil
 }
 
 func (s *Service) listMessageIDs(ctx context.Context, userEmail, accessToken, query string) ([]string, error) {
@@ -611,6 +730,51 @@ func randomState() (string, error) {
 	}
 
 	return base64.RawURLEncoding.EncodeToString(buf), nil
+}
+
+func parseCalendarEvent(id, summary, description, location, startDateTime, startDate, endDateTime, endDate string) (Event, error) {
+	event := Event{
+		ID:          id,
+		Summary:     strings.TrimSpace(summary),
+		Description: strings.TrimSpace(description),
+		Location:    strings.TrimSpace(location),
+	}
+
+	if startDateTime != "" {
+		start, err := time.Parse(time.RFC3339, startDateTime)
+		if err != nil {
+			return Event{}, err
+		}
+		event.Start = start
+
+		end, err := time.Parse(time.RFC3339, endDateTime)
+		if err != nil {
+			return Event{}, err
+		}
+		event.End = end
+		return event, nil
+	}
+
+	if startDate != "" {
+		start, err := time.Parse("2006-01-02", startDate)
+		if err != nil {
+			return Event{}, err
+		}
+		event.Start = start
+		event.AllDay = true
+
+		if endDate != "" {
+			end, err := time.Parse("2006-01-02", endDate)
+			if err != nil {
+				return Event{}, err
+			}
+			event.End = end
+		}
+
+		return event, nil
+	}
+
+	return Event{}, errors.New("calendar event is missing a start time")
 }
 
 func (s *Service) reportProgress(message string) {

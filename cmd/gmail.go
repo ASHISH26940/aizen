@@ -91,7 +91,7 @@ var gmailCmd = &cobra.Command{
 
 var gmailAuthCmd = &cobra.Command{
 	Use:   "auth",
-	Short: "Authorize a Gmail account and save its refresh token",
+	Short: "Authorize Gmail and Calendar access and save the refresh token",
 	Run: func(cmd *cobra.Command, args []string) {
 		config.Load()
 
@@ -119,7 +119,7 @@ var gmailAuthCmd = &cobra.Command{
 			return
 		}
 
-		fmt.Println("Open this URL in your browser and complete the Google consent flow:")
+		fmt.Println("Open this URL in your browser and complete the Google consent flow for Gmail and Calendar:")
 		fmt.Println()
 		fmt.Println(session.AuthURL)
 		fmt.Println()
