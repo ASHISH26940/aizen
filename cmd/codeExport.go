@@ -1,11 +1,13 @@
 package cmd
 
 import (
+	"aizen/internal/codegraph/export"
 	"aizen/internal/codegraph/graph"
 	"aizen/internal/codegraph/scanner"
+	"fmt"
 	"os"
 	"path/filepath"
-	"fmt"
+
 	"github.com/spf13/cobra"
 )
 
@@ -22,7 +24,7 @@ var codeExportCmd = &cobra.Command{
 		files, _ := scanner.Scan(wd)
 		g, _ := graph.Build(files)
 
-		exportGraphToMarkdown(g, basePath)
+		export.Markdown(g,basePath)
 
 		fmt.Println("Codegraph exported to memory.")
 	},
