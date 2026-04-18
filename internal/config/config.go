@@ -9,12 +9,13 @@ import (
 )
 
 type Config struct {
-	DBPath        string
-	VaultPath     string
-	Model         string
-	MonthlyBudget int
-	DailyBudget   int
-	APIKey        string
+	DBPath            string
+	VaultPath         string
+	Model             string
+	MonthlyBudget     int
+	DailyBudget       int
+	APIKey            string
+	GmailAccountsPath string
 }
 
 var App Config
@@ -26,16 +27,17 @@ func Load() {
 	}
 
 	App = Config{
-		DBPath:        getEnv("DB_PATH", "./data/aizen.db"),
-		VaultPath:     getEnv("VAULT_PATH", "/home/lockhead/Documents/memory-store/aizen/memory"),
-		Model:         getEnv("MODEL", "deepseek/deepseek-v3.2"),
-		MonthlyBudget: getEnvAsInt("MONTHLY_BUDGET", 100),
-		DailyBudget:   getEnvAsInt("DAILY_BUDGET", 3),
-		APIKey:        os.Getenv("OPENROUTER_API_KEY"),
+		DBPath:            getEnv("DB_PATH", "./data/aizen.db"),
+		VaultPath:         getEnv("VAULT_PATH", "/home/lockhead/Documents/memory-store/aizen/memory"),
+		Model:             getEnv("MODEL", "deepseek/deepseek-v3.2"),
+		MonthlyBudget:     getEnvAsInt("MONTHLY_BUDGET", 100),
+		DailyBudget:       getEnvAsInt("DAILY_BUDGET", 3),
+		APIKey:            os.Getenv("OPENROUTER_API_KEY"),
+		GmailAccountsPath: getEnv("GMAIL_ACCOUNTS_PATH", "./data/gmail_accounts.json"),
 	}
 
 	if App.APIKey == "" {
-		log.Fatal("OPENROUTER_API_KEY not set")
+		log.Println("OPENROUTER_API_KEY not set; AI-powered commands will be unavailable")
 	}
 }
 

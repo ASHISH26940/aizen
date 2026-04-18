@@ -44,6 +44,7 @@ func runInteractiveHome() {
 			{Label: "Today's focus", Value: "today", Hint: "see top tasks"},
 			{Label: "Pending tasks", Value: "pending", Hint: "browse the queue"},
 			{Label: "Plan today", Value: "plan", Hint: "AI-ranked execution plan"},
+			{Label: "Gmail analysis", Value: "gmail", Hint: "count and summarize today's emails"},
 			{Label: "Mark task done", Value: "done", Hint: "finish by task id"},
 			{Label: "Ask Aizen", Value: "ask", Hint: "chat with the model"},
 			{Label: "Journal", Value: "journal", Hint: "open today's entry"},
@@ -65,6 +66,8 @@ func runInteractiveHome() {
 			pendingCmd.Run(pendingCmd, nil)
 		case "plan":
 			planCmd.Run(planCmd, nil)
+		case "gmail":
+			gmailCmd.Run(gmailCmd, nil)
 		case "done":
 			runInteractiveDone()
 		case "ask":
