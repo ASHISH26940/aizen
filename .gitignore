@@ -1,5 +1,5 @@
 .env
 app.env
 
-data/*.db
+data/
 .aizen
