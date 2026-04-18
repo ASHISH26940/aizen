@@ -16,6 +16,7 @@ type Config struct {
 	DailyBudget       int
 	APIKey            string
 	GmailAccountsPath string
+	OllamaKey string
 }
 
 var App Config
@@ -28,12 +29,13 @@ func Load() {
 
 	App = Config{
 		DBPath:            getEnv("DB_PATH", "./data/aizen.db"),
-		VaultPath:         getEnv("VAULT_PATH", "/home/lockhead/Documents/memory-store/aizen/memory"),
+		VaultPath:         getEnv("VAULT_PATH", "/home/kai/Documents/notes/dystopia"),
 		Model:             getEnv("MODEL", "deepseek/deepseek-v3.2"),
 		MonthlyBudget:     getEnvAsInt("MONTHLY_BUDGET", 100),
 		DailyBudget:       getEnvAsInt("DAILY_BUDGET", 3),
 		APIKey:            os.Getenv("OPENROUTER_API_KEY"),
 		GmailAccountsPath: getEnv("GMAIL_ACCOUNTS_PATH", "./data/gmail_accounts.json"),
+		OllamaKey: getEnv("OLLAMA_URL",""),
 	}
 
 	if App.APIKey == "" {

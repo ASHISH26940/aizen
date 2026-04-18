@@ -1,8 +1,10 @@
 package ollama
 
 import (
+	"aizen/internal/config"
 	"bytes"
 	"encoding/json"
+	"fmt"
 	"net/http"
 )
 
@@ -23,9 +25,13 @@ func Generate(prompt string) (string, error) {
 		Stream: false,
 	}
 
-	data, _ := json.Marshal(reqBody)
+	data, err := json.Marshal(reqBody)
+	if err != nil {
+		return "", err
+	}
 
-	resp, err := http.Post("http://localhost:11434/api/generate", "application/json", bytes.NewBuffer(data))
+	url := fmt.Sprintf("%s/api/generate", config.App.OllamaKey)
+	resp, err := http.Post(url, "application/json", bytes.NewBuffer(data))
 	if err != nil {
 		return "", err
 	}

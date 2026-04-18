@@ -13,7 +13,7 @@ var journalCmd=&cobra.Command{
 	Use: "journal",
 	Short: "Write todays journal",
 	Run: func(cmd *cobra.Command, args []string) {
-		basePath := "/home/lockhead/Documents/memory-store/aizen/memory"
+		basePath := "/home/kai/Documents/notes/dystopia"
 
 		if err:=os.MkdirAll(basePath,os.ModePerm);err!=nil{
 			fmt.Println("Failed to create directory")

@@ -1,73 +1,89 @@
 package cmd
 
 import (
+	"aizen/internal/config"
 	"aizen/internal/codegraph/export"
 	"aizen/internal/codegraph/graph"
 	"aizen/internal/codegraph/scanner"
 	"fmt"
 	"os"
 	"path/filepath"
+	"strings"
 
 	"github.com/spf13/cobra"
 )
 
+var (
+	codeExportRepoPath string
+	codeExportOutPath  string
+)
+
 var codeExportCmd = &cobra.Command{
-	Use:   "code-export",
-	Short: "Export codegraph to markdown memory",
+	Use:   "code-export [repo-path]",
+	Short: "Export a codebase graph to markdown notes",
+	Args:  cobra.MaximumNArgs(1),
 	Run: func(cmd *cobra.Command, args []string) {
+		repoPath := strings.TrimSpace(codeExportRepoPath)
+		if len(args) > 0 {
+			repoPath = strings.TrimSpace(args[0])
+		}
+		if repoPath == "" {
+			repoPath = "."
+		}
 
-		basePath := "/home/lockhead/Documents/memory-store/aizen/memory/codegraph"
+		absRepoPath, err := filepath.Abs(repoPath)
+		if err != nil {
+			fmt.Printf("Failed to resolve repo path: %v\n", err)
+			return
+		}
 
-		os.MkdirAll(filepath.Join(basePath, "files"), os.ModePerm)
+		info, err := os.Stat(absRepoPath)
+		if err != nil {
+			fmt.Printf("Failed to access repo path: %v\n", err)
+			return
+		}
+		if !info.IsDir() {
+			fmt.Printf("Repo path must be a directory: %s\n", absRepoPath)
+			return
+		}
 
-		wd, _ := os.Getwd()
-		files, _ := scanner.Scan(wd)
-		g, _ := graph.Build(files)
+		basePath := strings.TrimSpace(codeExportOutPath)
+		if basePath == "" {
+			repoName := filepath.Base(absRepoPath)
+			basePath = filepath.Join(config.App.VaultPath, "codegraph", repoName)
+		}
 
-		export.Markdown(g,basePath)
+		basePath, err = filepath.Abs(basePath)
+		if err != nil {
+			fmt.Printf("Failed to resolve output path: %v\n", err)
+			return
+		}
 
-		fmt.Println("Codegraph exported to memory.")
+		if err := os.MkdirAll(filepath.Join(basePath, "files"), os.ModePerm); err != nil {
+			fmt.Printf("Failed to create output directory: %v\n", err)
+			return
+		}
+
+		files, err := scanner.Scan(absRepoPath)
+		if err != nil {
+			fmt.Printf("Failed to scan repo: %v\n", err)
+			return
+		}
+
+		g, err := graph.Build(files)
+		if err != nil {
+			fmt.Printf("Failed to build graph: %v\n", err)
+			return
+		}
+
+		export.Markdown(g, basePath)
+
+		fmt.Printf("Codegraph exported for %s to %s\n", absRepoPath, basePath)
 	},
 }
 
-
-func exportGraphToMarkdown(g *graph.Graph, basePath string) {
-
-	// 1. Create index.md
-	indexPath := filepath.Join(basePath, "index.md")
-	indexFile, _ := os.Create(indexPath)
-	defer indexFile.Close()
-
-	indexFile.WriteString("# Codegraph Index\n\n")
-
-	// 2. Create file nodes
-	for _, node := range g.Nodes {
-
-		name := filepath.Base(node.Name)
-		fileName := name + ".md"
-
-		nodePath := filepath.Join(basePath, "files", fileName)
-		f, _ := os.Create(nodePath)
-
-		defer f.Close()
-
-		f.WriteString(fmt.Sprintf("# %s\n\n", name))
-		f.WriteString("## Imports\n\n")
-
-		// find edges
-		for _, edge := range g.Edges {
-			if edge.From == node.ID {
-				link := filepath.Base(edge.To) + ".md"
-				f.WriteString(fmt.Sprintf("- [[%s]]\n", link))
-			}
-		}
-
-		// write link in index
-		indexFile.WriteString(fmt.Sprintf("- [[files/%s]]\n", fileName))
-	}
-}
-
-
 func init(){
+	codeExportCmd.Flags().StringVar(&codeExportRepoPath, "repo", "", "Path to the codebase to scan")
+	codeExportCmd.Flags().StringVar(&codeExportOutPath, "out", "", "Directory where markdown notes should be written")
 	rootCmd.AddCommand(codeExportCmd)
 }
