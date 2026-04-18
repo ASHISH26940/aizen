@@ -1,10 +1,10 @@
 package cmd
 
 import (
-	"aizen/internal/config"
 	"aizen/internal/codegraph/export"
 	"aizen/internal/codegraph/graph"
 	"aizen/internal/codegraph/scanner"
+	"aizen/internal/config"
 	"fmt"
 	"os"
 	"path/filepath"
@@ -70,7 +70,7 @@ var codeExportCmd = &cobra.Command{
 			return
 		}
 
-		g, err := graph.Build(files)
+		g, err := graph.Build(absRepoPath, files)
 		if err != nil {
 			fmt.Printf("Failed to build graph: %v\n", err)
 			return
@@ -82,7 +82,7 @@ var codeExportCmd = &cobra.Command{
 	},
 }
 
-func init(){
+func init() {
 	codeExportCmd.Flags().StringVar(&codeExportRepoPath, "repo", "", "Path to the codebase to scan")
 	codeExportCmd.Flags().StringVar(&codeExportOutPath, "out", "", "Directory where markdown notes should be written")
 	rootCmd.AddCommand(codeExportCmd)
