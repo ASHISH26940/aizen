@@ -2,12 +2,14 @@ package ai
 
 import (
 	"aizen/internal/config"
+	"bufio"
 	"bytes"
 	"encoding/json"
 	"errors"
 	"fmt"
 	"io"
 	"net/http"
+	"os"
 	"strings"
 	"time"
 )
@@ -49,7 +51,7 @@ func NewClient() *Client {
 		APIKey: config.App.APIKey,
 		Model:  config.App.Model,
 		HTTPClient: &http.Client{
-			Timeout: 10 * time.Second,
+			Timeout: 5*time.Minute,
 		},
 	}
 }
@@ -196,19 +198,35 @@ func (c *Client) askOllamaStream(prompt string) (string, error) {
 	}
 	defer resp.Body.Close()
 
-	decoder := json.NewDecoder(resp.Body)
-
+	// decoder := json.NewDecoder(resp.Body)
+	scanner := bufio.NewScanner(resp.Body)
 	var fullResponse strings.Builder
 
-	for {
+	for scanner.Scan() {
+		line := scanner.Bytes()
+		if len(line) == 0 {
+			continue
+		}
+
 		var chunk struct {
 			Response string `json:"response"`
 			Done     bool   `json:"done"`
+			Error    string `json:"error"`
 		}
 
-		if err := decoder.Decode(&chunk); err != nil {
-			break // stream ended
+		if err := json.Unmarshal(line, &chunk); err != nil {
+			continue 
 		}
+
+		if chunk.Error != "" {
+			return fullResponse.String(), fmt.Errorf("ollama error: %s", chunk.Error)
+		}
+
+		// Print the chunk immediately
+		fmt.Print(chunk.Response)
+		
+		// Force the terminal to render the output without waiting for a newline
+		os.Stdout.Sync()
 
 		fullResponse.WriteString(chunk.Response)
 
@@ -217,14 +235,61 @@ func (c *Client) askOllamaStream(prompt string) (string, error) {
 		}
 	}
 
-	fmt.Println() // newline after stream
+	fmt.Println() // final newline
+
+	if err := scanner.Err(); err != nil {
+		return fullResponse.String(), err
+	}
 
 	return fullResponse.String(), nil
 }
 
 
-func (c *Client) AskLocal(prompt string) (string, error) {
-	return c.askOllamaStream(prompt)
+func (c *Client) AskLocal(userInput string) (string, error) {
+	// 1. Read context
+	context := ReadContext(40)
+
+	var fullPrompt string
+
+	// 2. Build dynamically based on whether history exists
+	if context == "" {
+		// First message of the day: Don't tell the AI to look for history
+		system := `You are Aizen.
+You are in a continuous conversation with the user (called Master).
+Be concise, sharp, and actionable. No emojis.`
+
+		fullPrompt = system +
+			"\n\nMaster: " + userInput +
+			"\nAizen: "
+	} else {
+		// Follow-up messages: Include history instructions
+		system := `You are Aizen.
+You are in a continuous conversation with the user (called Master).
+You ARE given past conversation history below. You MUST use it to answer questions about the past.
+NEVER say you lack memory.
+Be concise, sharp, and actionable. No emojis.`
+
+		fullPrompt = system +
+			"\n\nConversation:\n" + context +
+			"\n\nMaster: " + userInput +
+			"\nAizen: "
+	}
+
+	// 3. Stream it
+	res, err := c.askOllamaStream(fullPrompt)
+	if err != nil {
+		return "", err
+	}
+
+	// Safety check: strip accidental echoing of "Aizen:" from the model
+	res = strings.TrimPrefix(res, "Aizen: ")
+	res = strings.TrimPrefix(res, "Aizen:")
+	res = strings.TrimSpace(res)
+
+	// 4. Save it 
+	AppendMemory(userInput, res)
+
+	return res, nil
 }
 
 func (c *Client) AskCloud(prompt string) (string, error) {

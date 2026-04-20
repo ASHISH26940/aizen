@@ -5,9 +5,9 @@ import (
 	"aizen/internal/config"
 	"aizen/internal/tasks"
 	"aizen/internal/utils"
+	"bufio"
 	"fmt"
 	"os"
-	"path/filepath"
 	"strings"
 
 	"github.com/spf13/cobra"
@@ -126,62 +126,35 @@ func runInteractiveAskSession() {
 	config.Load()
 	client := ai.NewClient()
 
-	basePath := "/home/kai/Documents/notes/dystopia"
-	sessionPath := filepath.Join(basePath, "sessions")
-	os.MkdirAll(sessionPath, os.ModePerm)
-
-	sessionFile := filepath.Join(sessionPath, utils.Today()+"-chat.md")
-
-	fmt.Println("\nEnter conversation mode (extt or :q)\n")
+	fmt.Println("\nEnter conversation mode (exit or :q)\n")
+	scanner := bufio.NewScanner(os.Stdin)
 
 	for {
-		// --- INPUT ---
-		input, err := utils.PromptLine("Master: ")
-		if err != nil {
-			return
+		fmt.Print("Master: ")
+		if !scanner.Scan() {
+			break
 		}
 
-		input = strings.TrimSpace(input)
+		input := strings.TrimSpace(scanner.Text())
 
 		if input == "" {
 			continue
 		}
 
-		// --- EXIT CONDITION ---
-		if input == "exit" || input==":q" {
+		if input == "exit" || input == ":q" {
 			break
 		}
 
-		// --- LOAD CONTEXT ---
-		context := loadRecentContext(sessionFile, 20)
-		fullPrompt := context + "\n\nUser: " + input
+		fmt.Println("\n> Aizen:")
 
-		// --- AI RESPONSE ---
-		res, err := client.AskLocal(fullPrompt)
+		// AskLocal automatically injects context and saves memory
+		_, err := client.AskLocal(input)
 		if err != nil {
 			fmt.Println("Local model failed:", err)
 			continue
 		}
-
-		// --- OUTPUT ---
-		fmt.Println("\n> Aizen:")
-		fmt.Println(res)
+		
 		fmt.Println()
-
-		// --- SAVE ---
-		f, err := os.OpenFile(sessionFile, os.O_APPEND|os.O_CREATE|os.O_WRONLY, 0644)
-		if err == nil {
-			defer f.Close()
-
-			entry := fmt.Sprintf(
-				"\n### %s\n\n**Master:** %s\n\n**Aizen:** %s\n",
-				utils.Now(),
-				input,
-				res,
-			)
-
-			f.WriteString(entry)
-		}
 	}
 
 	fmt.Println("\nExiting conversation...\n")

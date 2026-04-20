@@ -8,48 +8,70 @@ import (
 	"time"
 )
 
-func getSessionFile() string {
-	basePath := "/home/kai/Documents/notes/dystopia/conversations"
+const memoryBasePath = "/home/lockhead/Documents/memory-store/aizen"
 
-	_ = os.MkdirAll(basePath, os.ModePerm)
-
+func GetTodayFile() string {
 	filename := time.Now().Format("2006-01-02") + ".md"
-	return filepath.Join(basePath, filename)
-}
+	fullPath := filepath.Join(memoryBasePath, filename)
 
-func appendConversation(userInput, response string) error {
-	file := getSessionFile()
+	_ = os.MkdirAll(memoryBasePath, os.ModePerm)
 
-	f, err := os.OpenFile(file, os.O_APPEND|os.O_CREATE|os.O_WRONLY, 0644)
-	if err != nil {
-		return err
+	if _, err := os.Stat(fullPath); os.IsNotExist(err) {
+		f, _ := os.Create(fullPath)
+		f.Close()
 	}
-	defer f.Close()
 
-	entry := fmt.Sprintf(
-		"\nUser: %s\nAssistant: %s\n",
-		userInput,
-		response,
-	)
-
-	_, err = f.WriteString(entry)
-	return err
+	return fullPath
 }
 
-func getRecentContext() string {
-	file := getSessionFile()
+// Capitalized to export to cmd package
+func ReadContext(limit int) string {
+	path := GetTodayFile()
 
-	data, err := os.ReadFile(file)
+	data, err := os.ReadFile(path)
 	if err != nil {
 		return ""
 	}
 
 	lines := strings.Split(string(data), "\n")
+	var filtered []string
 
-	// keep last ~40 lines (clean boundary)
-	if len(lines) > 40 {
-		lines = lines[len(lines)-40:]
+	// FIX: Smart parsing. Only extract actual conversation lines.
+	// This ignores markdown headers, blank lines, and corrupted system prompts.
+	for _, l := range lines {
+		l = strings.TrimSpace(l)
+		if strings.HasPrefix(l, "Master:") {
+			filtered = append(filtered, l)
+		} else if strings.HasPrefix(l, "Aizen:") {
+			filtered = append(filtered, l)
+		}
 	}
 
-	return strings.Join(lines, "\n")
+	// Keep last N conversational lines
+	if len(filtered) > limit {
+		filtered = filtered[len(filtered)-limit:]
+	}
+
+	return strings.Join(filtered, "\n")
+}
+
+// Capitalized to export to cmd package
+func AppendMemory(user, response string) {
+	path := GetTodayFile()
+
+	f, err := os.OpenFile(path, os.O_APPEND|os.O_WRONLY, 0644)
+	if err != nil {
+		return
+	}
+	defer f.Close()
+
+	// Using standard "Master:" and "Aizen:" labels so ReadContext can find them easily
+	entry := fmt.Sprintf(
+		"\n## %s\n\nMaster: %s\nAizen: %s\n",
+		time.Now().Format("15:04"),
+		user,
+		response,
+	)
+
+	f.WriteString(entry)
 }
