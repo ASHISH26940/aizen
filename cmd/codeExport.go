@@ -1,10 +1,10 @@
 package cmd
 
 import (
-	"aizen/internal/config"
 	"aizen/internal/codegraph/export"
 	"aizen/internal/codegraph/graph"
 	"aizen/internal/codegraph/scanner"
+	"aizen/internal/config"
 	"fmt"
 	"os"
 	"path/filepath"
@@ -14,8 +14,10 @@ import (
 )
 
 var (
-	codeExportRepoPath string
-	codeExportOutPath  string
+	codeExportRepoPath         string
+	codeExportOutPath          string
+	codeExportWithLocalSummary bool
+	codeExportHideNoisy        bool
 )
 
 var codeExportCmd = &cobra.Command{
@@ -70,20 +72,30 @@ var codeExportCmd = &cobra.Command{
 			return
 		}
 
-		g, err := graph.Build(files)
+		g, err := graph.Build(absRepoPath, files)
 		if err != nil {
 			fmt.Printf("Failed to build graph: %v\n", err)
 			return
 		}
 
-		export.Markdown(g, basePath)
+		if err := export.Markdown(g, basePath, export.Options{
+			IncludeLocalSummary: codeExportWithLocalSummary,
+			HideNoisyFiles:      codeExportHideNoisy,
+			MaxContextEdges:     6,
+			MaxDependencyList:   12,
+		}); err != nil {
+			fmt.Printf("Failed to export markdown: %v\n", err)
+			return
+		}
 
 		fmt.Printf("Codegraph exported for %s to %s\n", absRepoPath, basePath)
 	},
 }
 
-func init(){
+func init() {
 	codeExportCmd.Flags().StringVar(&codeExportRepoPath, "repo", "", "Path to the codebase to scan")
 	codeExportCmd.Flags().StringVar(&codeExportOutPath, "out", "", "Directory where markdown notes should be written")
+	codeExportCmd.Flags().BoolVar(&codeExportWithLocalSummary, "with-local-summary", false, "Use Ollama to add local summaries to exported notes")
+	codeExportCmd.Flags().BoolVar(&codeExportHideNoisy, "hide-noisy", true, "Hide utility-like files from exported file notes")
 	rootCmd.AddCommand(codeExportCmd)
 }

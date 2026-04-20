@@ -688,7 +688,7 @@ func (s *Service) summarizeMessages(account Account, messages []Message) (string
 		fmt.Fprintf(&prompt, "Snippet: %s\n\n", message.Snippet)
 	}
 
-	return s.aiClient.Ask(prompt.String())
+	return s.aiClient.AskLocal(prompt.String())
 }
 
 func cleanSnippet(input string) string {

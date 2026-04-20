@@ -16,7 +16,8 @@ type Config struct {
 	DailyBudget       int
 	APIKey            string
 	GmailAccountsPath string
-	OllamaKey string
+	OllamaBaseURL     string
+	OllamaModel       string
 }
 
 var App Config
@@ -35,7 +36,8 @@ func Load() {
 		DailyBudget:       getEnvAsInt("DAILY_BUDGET", 3),
 		APIKey:            os.Getenv("OPENROUTER_API_KEY"),
 		GmailAccountsPath: getEnv("GMAIL_ACCOUNTS_PATH", "./data/gmail_accounts.json"),
-		OllamaKey: getEnv("OLLAMA_URL",""),
+		OllamaBaseURL:     getEnv("OLLAMA_BASE_URL", getEnv("OLLAMA_URL", "http://127.0.0.1:11434")),
+		OllamaModel:       getEnv("OLLAMA_MODEL", "qwen2.5-coder:3b"),
 	}
 
 	if App.APIKey == "" {

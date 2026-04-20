@@ -29,9 +29,12 @@ func (p *PlannerService) GeneratePlan(tasks []models.Task) ([]PlannedTask, error
 
 	prompt := BuildPrompt(tasks)
 
-	resp, err := p.AI.Ask(prompt)
-	if err != nil {
-		return convert(tasks[:3]), fmt.Errorf("planner fallback: AI request failed: %w", err)
+	resp, err := p.AI.AskLocal(prompt)
+	if err != nil || !isvalidPlan(resp) {
+		resp, err = p.AI.AskCloud(prompt)
+		if err != nil {
+			return convert(tasks[:3]), fmt.Errorf("both local and cloud failed")
+		}
 	}
 
 	resp = sanitizeResponse(resp)
@@ -77,4 +80,14 @@ func convert(tasks []models.Task) []PlannedTask {
 		})
 	}
 	return res
+}
+
+
+func isvalidPlan(resp string)bool{
+	resp=sanitizeResponse(resp)
+	var result []PlannedTask
+	if err:=json.Unmarshal([]byte(resp),&result);err!=nil{
+		return false
+	}
+	return len(result)>=3
 }

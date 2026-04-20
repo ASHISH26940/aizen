@@ -1,11 +1,13 @@
 package cmd
 
 import (
+	"aizen/internal/ai"
 	"aizen/internal/config"
 	"aizen/internal/tasks"
 	"aizen/internal/utils"
 	"fmt"
 	"os"
+	"path/filepath"
 	"strings"
 
 	"github.com/spf13/cobra"
@@ -39,17 +41,17 @@ func runInteractiveHome() {
 		fmt.Printf("%s%sAizen%s\n", utils.ColorCyan, utils.ColorBold, utils.ColorReset)
 		fmt.Printf("%sChoose a command with arrows, then press Enter.%s\n\n", utils.ColorDim, utils.ColorReset)
 
-		choice, err := utils.Select("What do you want to do?", []utils.SelectOption{
-			{Label: "Add task", Value: "add", Hint: "capture something new"},
-			{Label: "Today's focus", Value: "today", Hint: "see top tasks"},
-			{Label: "Pending tasks", Value: "pending", Hint: "browse the queue"},
-			{Label: "Plan today", Value: "plan", Hint: "AI-ranked execution plan"},
-			{Label: "Gmail analysis", Value: "gmail", Hint: "count and summarize today's emails"},
-			{Label: "Calendar today", Value: "calendar", Hint: "see today's events"},
-			{Label: "Mark task done", Value: "done", Hint: "finish by task id"},
-			{Label: "Ask Aizen", Value: "ask", Hint: "chat with the model"},
-			{Label: "Journal", Value: "journal", Hint: "open today's entry"},
-			{Label: "Exit", Value: "exit", Hint: "close Aizen"},
+		choice, err := utils.Select("What will you execute?", []utils.SelectOption{
+			{Label: "Add task        ", Value: "add", Hint: "Capture something new"},
+			{Label: "View today's focus ", Value: "today", Hint: "See top tasks"},
+			{Label: "View pending tasks", Value: "pending", Hint: "Browse the queue"},
+			{Label: "Generate plan    ", Value: "plan", Hint: "AI-ranked execution plan"},
+			{Label: "Check Gmail      ", Value: "gmail", Hint: "Count and summarize today's emails"},
+			{Label: "Check calendar   ", Value: "calendar", Hint: "See today's events"},
+			{Label: "Mark task as done", Value: "done", Hint: "Finish a task by ID"},
+			{Label: "Ask Aizen        ", Value: "ask", Hint: "Chat with the model"},
+			{Label: "Open journal     ", Value: "journal", Hint: "Write today's entry"},
+			{Label: "Exit             ", Value: "exit", Hint: "Close Aizen"},
 		})
 		if err != nil {
 			utils.Error(err.Error())
@@ -74,7 +76,7 @@ func runInteractiveHome() {
 		case "done":
 			runInteractiveDone()
 		case "ask":
-			runInteractiveAsk()
+			runInteractiveAskSession()
 		case "journal":
 			journalCmd.Run(journalCmd, nil)
 		case "exit":
@@ -105,7 +107,7 @@ func runInteractiveDone() {
 }
 
 func runInteractiveAsk() {
-	value, err := utils.PromptLine("Ask Aizen")
+	value, err := utils.PromptLine("Ask Aizen: ")
 	if err != nil {
 		utils.Error(err.Error())
 		return
@@ -118,6 +120,71 @@ func runInteractiveAsk() {
 	}
 
 	askCmd.Run(askCmd, []string{value})
+}
+
+func runInteractiveAskSession() {
+	config.Load()
+	client := ai.NewClient()
+
+	basePath := "/home/kai/Documents/notes/dystopia"
+	sessionPath := filepath.Join(basePath, "sessions")
+	os.MkdirAll(sessionPath, os.ModePerm)
+
+	sessionFile := filepath.Join(sessionPath, utils.Today()+"-chat.md")
+
+	fmt.Println("\nEnter conversation mode (extt or :q)\n")
+
+	for {
+		// --- INPUT ---
+		input, err := utils.PromptLine("Master: ")
+		if err != nil {
+			return
+		}
+
+		input = strings.TrimSpace(input)
+
+		if input == "" {
+			continue
+		}
+
+		// --- EXIT CONDITION ---
+		if input == "exit" || input==":q" {
+			break
+		}
+
+		// --- LOAD CONTEXT ---
+		context := loadRecentContext(sessionFile, 20)
+		fullPrompt := context + "\n\nUser: " + input
+
+		// --- AI RESPONSE ---
+		res, err := client.AskLocal(fullPrompt)
+		if err != nil {
+			fmt.Println("Local model failed:", err)
+			continue
+		}
+
+		// --- OUTPUT ---
+		fmt.Println("\n> Aizen:")
+		fmt.Println(res)
+		fmt.Println()
+
+		// --- SAVE ---
+		f, err := os.OpenFile(sessionFile, os.O_APPEND|os.O_CREATE|os.O_WRONLY, 0644)
+		if err == nil {
+			defer f.Close()
+
+			entry := fmt.Sprintf(
+				"\n### %s\n\n**Master:** %s\n\n**Aizen:** %s\n",
+				utils.Now(),
+				input,
+				res,
+			)
+
+			f.WriteString(entry)
+		}
+	}
+
+	fmt.Println("\nExiting conversation...\n")
 }
 
 func Execute() {
