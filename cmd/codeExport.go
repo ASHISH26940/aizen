@@ -77,6 +77,7 @@ var codeExportCmd = &cobra.Command{
 		}
 
 		export.Markdown(g, basePath)
+		export.SolarSystem(g, basePath)
 
 		fmt.Printf("Codegraph exported for %s to %s\n", absRepoPath, basePath)
 	},

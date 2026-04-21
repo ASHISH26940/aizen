@@ -23,6 +23,7 @@ func Markdown(g *graph.Graph, basePath string) {
 	defer indexFile.Close()
 
 	_, _ = indexFile.WriteString("# Codegraph Index\n\n")
+	_, _ = indexFile.WriteString("- Visual map: [solar_system.html](solar_system.html)\n\n")
 	_, _ = indexFile.WriteString("## Modules\n\n")
 
 	moduleNames := sortedModuleNames(moduleSummaries)
