@@ -48,6 +48,38 @@ func PromptLine(label string) (string, error) {
 	return strings.TrimSpace(text), nil
 }
 
+func PromptPassword(label string) (string, error) {
+	if strings.TrimSpace(label) != "" {
+		fmt.Printf("%s%s?%s %s", ColorCyan, ColorBold, ColorReset, label)
+	}
+
+	// Disable echo
+	oldState, err := unix.IoctlGetTermios(int(os.Stdin.Fd()), unix.TCGETS)
+	if err != nil {
+		return "", err
+	}
+
+	newState := *oldState
+	newState.Lflag &^= unix.ECHO
+
+	if err := unix.IoctlSetTermios(int(os.Stdin.Fd()), unix.TCSETS, &newState); err != nil {
+		return "", err
+	}
+
+	defer func() {
+		_ = unix.IoctlSetTermios(int(os.Stdin.Fd()), unix.TCSETS, oldState)
+		fmt.Println() // move to next line after input
+	}()
+
+	reader := bufio.NewReader(os.Stdin)
+	text, err := reader.ReadString('\n')
+	if err != nil {
+		return "", err
+	}
+
+	return strings.TrimSpace(text), nil
+}
+
 func Select(label string, options []SelectOption) (SelectOption, error) {
 	oldState, err := makeRaw(int(os.Stdin.Fd()))
 	if err != nil {

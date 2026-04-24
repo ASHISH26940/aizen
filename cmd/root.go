@@ -49,7 +49,7 @@ func runInteractiveHome() {
 			{Label: "Mark task done", Value: "done", Hint: "finish by task id"},
 			{Label: "Ask Aizen", Value: "ask", Hint: "chat with the model"},
 			{Label: "Journal", Value: "journal", Hint: "open today's entry"},
-			{Label: "Preview web app", Value: "preview", Hint: "deploy and share your work"},
+			{Label: "Deploy app", Value: "deploy", Hint: "Preview or production deployment"},
 			{Label: "Exit", Value: "exit", Hint: "close Aizen"},
 		})
 		if err != nil {
@@ -78,8 +78,9 @@ func runInteractiveHome() {
 			runInteractiveAsk()
 		case "journal":
 			journalCmd.Run(journalCmd, nil)
-		case "preview":
-			previewCmd.Run(previewCmd, nil)
+		case "deploy":
+			deployCmd.Run(deployCmd, nil)
+			continue
 		case "exit":
 			fmt.Printf("%sSee you soon.%s\n", utils.ColorDim, utils.ColorReset)
 			return

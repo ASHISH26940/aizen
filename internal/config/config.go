@@ -17,6 +17,7 @@ type Config struct {
 	APIKey            string
 	GmailAccountsPath string
 	OllamaKey string
+	DockployUrl string
 }
 
 var App Config
@@ -36,6 +37,7 @@ func Load() {
 		APIKey:            os.Getenv("OPENROUTER_API_KEY"),
 		GmailAccountsPath: getEnv("GMAIL_ACCOUNTS_PATH", "./data/gmail_accounts.json"),
 		OllamaKey: getEnv("OLLAMA_URL",""),
+		DockployUrl: getEnv("DOCKPLOY_URL",""),
 	}
 
 	if App.APIKey == "" {
