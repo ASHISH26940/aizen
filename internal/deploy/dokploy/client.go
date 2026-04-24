@@ -5,6 +5,8 @@ import (
 	"context"
 	"encoding/json"
 	"fmt"
+	"io"
+	"mime/multipart"
 	"net/http"
 	"net/http/cookiejar"
 	"net/url"
@@ -169,4 +171,56 @@ func (c *Client) Post(ctx context.Context, path string, body any, out any) error
 
 func (c *Client) Get(ctx context.Context, path string, out any) error {
 	return c.doRequest(ctx, http.MethodGet, path, nil, out)
+}
+
+func (c *Client) doMultipartRequest(ctx context.Context, path string, fields map[string]string, fileField, fileName string, file io.Reader) error {
+	var body bytes.Buffer
+	writer := multipart.NewWriter(&body)
+
+	for key, value := range fields {
+		if err := writer.WriteField(key, value); err != nil {
+			return err
+		}
+	}
+
+	part, err := writer.CreateFormFile(fileField, fileName)
+	if err != nil {
+		return err
+	}
+
+	if _, err := io.Copy(part, file); err != nil {
+		return err
+	}
+
+	if err := writer.Close(); err != nil {
+		return err
+	}
+
+	req, err := http.NewRequestWithContext(ctx, http.MethodPost, c.BaseURL+path, &body)
+	if err != nil {
+		return err
+	}
+
+	req.Header.Set("Content-Type", writer.FormDataContentType())
+
+	resp, err := c.HTTPClient.Do(req)
+	if err != nil {
+		return err
+	}
+	defer resp.Body.Close()
+
+	_ = c.saveCookies()
+
+	if resp.StatusCode >= 400 {
+		var apiErr appErr.APIError
+		_ = json.NewDecoder(resp.Body).Decode(&apiErr)
+		if apiErr.Code != "" {
+			apiErr.Source = "dokploy"
+			return &apiErr
+		}
+
+		return &StatusError{StatusCode: resp.StatusCode}
+	}
+
+	return nil
 }

@@ -1,7 +1,6 @@
 package config
 
 import (
-	"log"
 	"os"
 	"strconv"
 
@@ -16,17 +15,14 @@ type Config struct {
 	DailyBudget       int
 	APIKey            string
 	GmailAccountsPath string
-	OllamaKey string
-	DockployUrl string
+	OllamaKey         string
+	DockployUrl       string
 }
 
 var App Config
 
 func Load() {
-	err := godotenv.Load("app.env")
-	if err != nil {
-		log.Println("No app.env file found, using system env")
-	}
+	_ = godotenv.Load("app.env")
 
 	App = Config{
 		DBPath:            getEnv("DB_PATH", "./data/aizen.db"),
@@ -36,12 +32,8 @@ func Load() {
 		DailyBudget:       getEnvAsInt("DAILY_BUDGET", 3),
 		APIKey:            os.Getenv("OPENROUTER_API_KEY"),
 		GmailAccountsPath: getEnv("GMAIL_ACCOUNTS_PATH", "./data/gmail_accounts.json"),
-		OllamaKey: getEnv("OLLAMA_URL",""),
-		DockployUrl: getEnv("DOCKPLOY_URL",""),
-	}
-
-	if App.APIKey == "" {
-		log.Println("OPENROUTER_API_KEY not set; AI-powered commands will be unavailable")
+		OllamaKey:         getEnv("OLLAMA_URL", ""),
+		DockployUrl:       getEnv("DOCKPLOY_URL", ""),
 	}
 }
 
