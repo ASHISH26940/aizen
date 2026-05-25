@@ -2,7 +2,6 @@ package cmd
 
 import (
 	"aizen/internal/ai"
-	"aizen/internal/config"
 	"fmt"
 	"strings"
 
@@ -21,9 +20,6 @@ var askCmd = &cobra.Command{
 
 		// Join full prompt
 		prompt := strings.Join(args, " ")
-
-		// Ensure config is loaded
-		config.Load()
 
 		// Create AI client
 		client := ai.NewClient()

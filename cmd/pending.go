@@ -1,8 +1,8 @@
 package cmd
 
 import (
+	tasksvc "aizen/internal/tasks"
 	"aizen/internal/utils"
-	fuzzzy "aizen/internal/tasks"
 	"fmt"
 	"strings"
 
@@ -30,7 +30,7 @@ var pendingCmd = &cobra.Command{
 
 		for _, t := range tasks {
 
-			root := fuzzzy.ExtractRoot(t.Title)
+			root := tasksvc.ExtractRoot(t.Title)
 
 			var child string
 			if strings.Contains(t.Title, "/") {

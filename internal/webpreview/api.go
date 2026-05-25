@@ -6,7 +6,10 @@ import (
 	"fmt"
 	"io"
 	"net/http"
+	"time"
 )
+
+var httpClient = &http.Client{Timeout: 30 * time.Second}
 
 func getHeaders() map[string]string {
 	headers := map[string]string{
@@ -40,8 +43,7 @@ func doRequest(method, url string, body interface{}) ([]byte, error) {
 		req.Header.Set(k, v)
 	}
 
-	client := &http.Client{}
-	res, err := client.Do(req)
+	res, err := httpClient.Do(req)
 	if err != nil {
 		return nil, err
 	}
@@ -60,7 +62,7 @@ func doRequest(method, url string, body interface{}) ([]byte, error) {
 		}
 		json.Unmarshal(resBody, &errData)
 		if errData.Error.Message != "" {
-			return nil, fmt.Errorf(errData.Error.Message)
+			return nil, fmt.Errorf("%s", errData.Error.Message)
 		}
 		return nil, fmt.Errorf("Request failed (%d)", res.StatusCode)
 	}

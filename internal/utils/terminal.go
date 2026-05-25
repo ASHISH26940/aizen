@@ -53,7 +53,6 @@ func PromptPassword(label string) (string, error) {
 		fmt.Printf("%s%s?%s %s", ColorCyan, ColorBold, ColorReset, label)
 	}
 
-	// Disable echo
 	oldState, err := unix.IoctlGetTermios(int(os.Stdin.Fd()), unix.TCGETS)
 	if err != nil {
 		return "", err
@@ -68,7 +67,7 @@ func PromptPassword(label string) (string, error) {
 
 	defer func() {
 		_ = unix.IoctlSetTermios(int(os.Stdin.Fd()), unix.TCSETS, oldState)
-		fmt.Println() // move to next line after input
+		fmt.Println()
 	}()
 
 	reader := bufio.NewReader(os.Stdin)

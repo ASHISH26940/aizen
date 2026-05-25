@@ -115,6 +115,18 @@ func (c *Client) loadCookies() error {
 	return nil
 }
 
+func (c *Client) handleError(resp *http.Response) error {
+	var apiErr appErr.APIError
+	_ = json.NewDecoder(resp.Body).Decode(&apiErr)
+
+	if apiErr.Code != "" {
+		apiErr.Source = "dokploy"
+		return &apiErr
+	}
+
+	return &StatusError{StatusCode: resp.StatusCode}
+}
+
 func (c *Client) doRequest(ctx context.Context, method, path string, body any, out any) error {
 	fullURL := c.BaseURL + path
 
@@ -145,15 +157,7 @@ func (c *Client) doRequest(ctx context.Context, method, path string, body any, o
 	_ = c.saveCookies()
 
 	if resp.StatusCode >= 400 {
-		var apiErr appErr.APIError
-		_ = json.NewDecoder(resp.Body).Decode(&apiErr)
-
-		if apiErr.Code != "" {
-			apiErr.Source = "dokploy"
-			return &apiErr
-		}
-
-		return &StatusError{StatusCode: resp.StatusCode}
+		return c.handleError(resp)
 	}
 
 	if out != nil {
@@ -212,14 +216,7 @@ func (c *Client) doMultipartRequest(ctx context.Context, path string, fields map
 	_ = c.saveCookies()
 
 	if resp.StatusCode >= 400 {
-		var apiErr appErr.APIError
-		_ = json.NewDecoder(resp.Body).Decode(&apiErr)
-		if apiErr.Code != "" {
-			apiErr.Source = "dokploy"
-			return &apiErr
-		}
-
-		return &StatusError{StatusCode: resp.StatusCode}
+		return c.handleError(resp)
 	}
 
 	return nil

@@ -4,23 +4,22 @@ import (
 	"aizen/internal/ai"
 	"aizen/internal/models"
 	"encoding/json"
-	"fmt"
 	"strings"
 )
 
 type PlannerService struct {
-	AI *ai.Client
+	AI ai.AIClient
 }
 
-func NewPlanner(aiClient *ai.Client) *PlannerService {
+func NewPlanner(aiClient ai.AIClient) *PlannerService {
 	return &PlannerService{
 		AI: aiClient,
 	}
 }
 
-func (p *PlannerService) GeneratePlan(tasks []models.Task) ([]PlannedTask, error) {
+func (p *PlannerService) GeneratePlan(tasks []models.Task) []PlannedTask {
 	if len(tasks) <= 3 {
-		return convert(tasks), nil
+		return convert(tasks)
 	}
 
 	if len(tasks) > 10 {
@@ -31,25 +30,21 @@ func (p *PlannerService) GeneratePlan(tasks []models.Task) ([]PlannedTask, error
 
 	resp, err := p.AI.Ask(prompt)
 	if err != nil {
-		return convert(tasks[:3]), fmt.Errorf("planner fallback: AI request failed: %w", err)
+		return convert(tasks[:3])
 	}
 
 	resp = sanitizeResponse(resp)
 
 	var result []PlannedTask
-	if err := json.Unmarshal([]byte(resp), &result); err != nil {
-		return convert(tasks[:3]), fmt.Errorf("planner fallback: invalid AI JSON: %w", err)
-	}
-
-	if len(result) == 0 {
-		return convert(tasks[:3]), fmt.Errorf("planner fallback: AI returned an empty plan")
+	if err := json.Unmarshal([]byte(resp), &result); err != nil || len(result) == 0 {
+		return convert(tasks[:3])
 	}
 
 	if len(result) > 3 {
 		result = result[:3]
 	}
 
-	return result, nil
+	return result
 }
 
 func sanitizeResponse(resp string) string {

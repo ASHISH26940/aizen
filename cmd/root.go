@@ -1,7 +1,6 @@
 package cmd
 
 import (
-	"aizen/internal/config"
 	"aizen/internal/tasks"
 	"aizen/internal/utils"
 	"fmt"
@@ -125,7 +124,6 @@ func runInteractiveAsk() {
 }
 
 func Execute() {
-	config.Load()
 	if err := rootCmd.Execute(); err != nil {
 		fmt.Println(err)
 		os.Exit(1)

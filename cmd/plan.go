@@ -28,12 +28,9 @@ var planCmd = &cobra.Command{
 		aiClient := ai.NewClient()
 		plannerService := planner.NewPlanner(aiClient)
 
-		planned, err := plannerService.GeneratePlan(tasks)
-		if err != nil {
-			utils.Info(err.Error())
-		}
+		planned := plannerService.GeneratePlan(tasks)
 
-		fmt.Println("> Today's Plan\n")
+		fmt.Print("> Today's Plan\n\n")
 
 		for i, t := range planned {
 			fmt.Printf("%d. %s\n", i+1, t.Title)

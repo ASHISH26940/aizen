@@ -2,12 +2,14 @@ package main
 
 import (
 	"aizen/cmd"
+	"aizen/internal/config"
 	"aizen/internal/db"
 )
 
 
 func main(){
-	database:=db.InitDB()
+	config.Load()
+	database:=db.InitDB(config.App.DBPath)
 	cmd.SetDB(database)
 	cmd.Execute()
 }

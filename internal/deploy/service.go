@@ -130,7 +130,7 @@ func (d *DokployTarget) Deploy(ctx context.Context, input DeployInput) (*DeployR
 	}
 
 	if input.SourceType == "drop" {
-		zipPath, err := BuildGoDropBundle(input.ProjectDir, input.EntrypointDir, input.AppName)
+		zipPath, err := BuildGoDropBundle(input.EntrypointDir, input.AppName)
 		if err != nil {
 			return nil, err
 		}

@@ -11,19 +11,19 @@ import (
 )
 
 
-func InitDB() *gorm.DB {
-	rootDir,err:=os.Getwd()
-	if err!=nil{
-		log.Fatal(err)
+func InitDB(dbPath string) *gorm.DB {
+	if dbPath == "" {
+		rootDir, err := os.Getwd()
+		if err != nil {
+			log.Fatal(err)
+		}
+		dbPath = filepath.Join(rootDir, "data", "aizen.db")
 	}
 
-	dbPath:=filepath.Join(rootDir,"data","aizen.db")
-
-	err = os.MkdirAll(filepath.Dir(dbPath), os.ModePerm)
+	err := os.MkdirAll(filepath.Dir(dbPath), os.ModePerm)
 	if err != nil {
 		log.Fatal(err)
 	}
-	
 
 	db, err := gorm.Open(sqlite.Open(dbPath), &gorm.Config{})
 	if err != nil {

@@ -73,7 +73,7 @@ func DetectGoEntrypoints(root string) ([]GoEntrypoint, error) {
 	return entrypoints, nil
 }
 
-func BuildGoDropBundle(projectDir, entrypointDir, appName string) (string, error) {
+func BuildGoDropBundle(entrypointDir, appName string) (string, error) {
 	tempDir, err := os.MkdirTemp("", "aizen-dokploy-drop-*")
 	if err != nil {
 		return "", err
@@ -116,8 +116,6 @@ func BuildGoDropBundle(projectDir, entrypointDir, appName string) (string, error
 	}); err != nil {
 		return "", err
 	}
-
-	_ = projectDir
 
 	return zipPath, nil
 }

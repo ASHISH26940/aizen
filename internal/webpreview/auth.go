@@ -41,8 +41,9 @@ func PerformLogin() (string, error) {
 	tokenChan := make(chan string)
 	errChan := make(chan error)
 
-	server := &http.Server{}
-	http.HandleFunc("/callback", func(w http.ResponseWriter, r *http.Request) {
+	mux := http.NewServeMux()
+	server := &http.Server{Handler: mux}
+	mux.HandleFunc("/callback", func(w http.ResponseWriter, r *http.Request) {
 		token := r.URL.Query().Get("token")
 		if token != "" {
 			username := r.URL.Query().Get("username")
@@ -50,17 +51,15 @@ func PerformLogin() (string, error) {
 				username = "Unknown"
 			}
 
-			// optionally fetch /api/me
 			req, _ := http.NewRequest("GET", API_URL+"/api/me", nil)
 			req.Header.Set("Authorization", "Bearer "+token)
 			req.Header.Set("X-Webpreview-Version", VERSION)
-			client := &http.Client{}
-			res, err := client.Do(req)
-			if err == nil && res.StatusCode == 200 {
+			if res, err := httpClient.Do(req); err == nil && res.StatusCode == 200 {
 				var data struct {
 					Username string `json:"username"`
 				}
 				json.NewDecoder(res.Body).Decode(&data)
+				res.Body.Close()
 				if data.Username != "" {
 					username = data.Username
 				}

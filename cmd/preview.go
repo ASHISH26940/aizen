@@ -328,8 +328,6 @@ func runPreviewLink(cmd *cobra.Command, args []string) {
 		os.Exit(1)
 	}
 
-	// Wait, is copyToClipboard available? It's not in utils right now. 
-	// I'll skip clipboard or mock it.
 	fmt.Printf("\n  %s%s%s%s\n", utils.ColorGreen, utils.ColorBold, result.Url, utils.ColorReset)
 	
 	if password != "" {

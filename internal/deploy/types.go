@@ -29,11 +29,4 @@ type DeployResult struct {
 	Duration      time.Duration
 }
 
-type Stage string
 
-const (
-	StageDetect   Stage = "detect"
-	StageBuild    Stage = "build"
-	StageDeploy   Stage = "deploy"
-	StageComplete Stage = "complete"
-)

@@ -221,7 +221,7 @@ func (c *Client) DropDeployment(ctx context.Context, applicationID, zipPath, dro
 		fields["dropBuildPath"] = dropBuildPath
 	}
 
-	err = c.doMultipartRequest(ctx, "/application.dropDeployment", fields, "zip", filepathBase(zipPath), file)
+	err = c.doMultipartRequest(ctx, "/application.dropDeployment", fields, "zip", filepath.Base(zipPath), file)
 	if statusErr, ok := err.(*StatusError); ok && statusErr.StatusCode == 413 {
 		return fmt.Errorf("drop deployment bundle is too large for Dokploy upload limit (%s)", formatBytes(info.Size()))
 	}
@@ -258,10 +258,6 @@ func FormatEnvMap(env map[string]string) *string {
 
 	value := strings.Join(lines, "\n")
 	return &value
-}
-
-func filepathBase(path string) string {
-	return filepath.Base(path)
 }
 
 func formatBytes(size int64) string {

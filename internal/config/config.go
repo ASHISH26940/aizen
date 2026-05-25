@@ -15,8 +15,8 @@ type Config struct {
 	DailyBudget       int
 	APIKey            string
 	GmailAccountsPath string
-	OllamaKey         string
-	DockployUrl       string
+	OllamaURL   string
+	DokployURL  string
 }
 
 var App Config
@@ -32,8 +32,8 @@ func Load() {
 		DailyBudget:       getEnvAsInt("DAILY_BUDGET", 3),
 		APIKey:            os.Getenv("OPENROUTER_API_KEY"),
 		GmailAccountsPath: getEnv("GMAIL_ACCOUNTS_PATH", "./data/gmail_accounts.json"),
-		OllamaKey:         getEnv("OLLAMA_URL", ""),
-		DockployUrl:       getEnv("DOCKPLOY_URL", ""),
+		OllamaURL:   getEnv("OLLAMA_URL", ""),
+		DokployURL:  getEnv("DOCKPLOY_URL", ""),
 	}
 }
 

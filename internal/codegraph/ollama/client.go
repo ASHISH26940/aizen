@@ -30,7 +30,7 @@ func Generate(prompt string) (string, error) {
 		return "", err
 	}
 
-	url := fmt.Sprintf("%s/api/generate", config.App.OllamaKey)
+	url := fmt.Sprintf("%s/api/generate", config.App.OllamaURL)
 	resp, err := http.Post(url, "application/json", bytes.NewBuffer(data))
 	if err != nil {
 		return "", err

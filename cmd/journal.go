@@ -1,6 +1,7 @@
 package cmd
 
 import (
+	"aizen/internal/config"
 	"aizen/internal/utils"
 	"fmt"
 	"os"
@@ -13,7 +14,10 @@ var journalCmd=&cobra.Command{
 	Use: "journal",
 	Short: "Write todays journal",
 	Run: func(cmd *cobra.Command, args []string) {
-		basePath := "/home/kai/Documents/notes/dystopia"
+		basePath := config.App.VaultPath
+		if basePath == "" {
+			basePath = "/home/kai/Documents/notes/dystopia"
+		}
 
 		if err:=os.MkdirAll(basePath,os.ModePerm);err!=nil{
 			fmt.Println("Failed to create directory")

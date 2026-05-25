@@ -1,10 +1,6 @@
 package tasks
 
-import (
-	"strings"
-
-	"github.com/agnivade/levenshtein"
-)
+import "strings"
 
 var knownRoots = []string{
 	"os",
@@ -18,7 +14,6 @@ func ExtractRoot(title string) string {
 
 	var base string
 
-	// Split first
 	if strings.Contains(title, "/") {
 		parts := strings.SplitN(title, "/", 2)
 		base = strings.TrimSpace(parts[0])
@@ -26,25 +21,10 @@ func ExtractRoot(title string) string {
 		base = title
 	}
 
-	// Tokenize base
-	words := strings.Fields(base)
-
-	bestMatch := ""
-	bestScore := 999
-
-	for _, w := range words {
-		for _, root := range knownRoots {
-			dist := levenshtein.ComputeDistance(w, root)
-
-			if dist < bestScore {
-				bestScore = dist
-				bestMatch = root
-			}
+	for _, root := range knownRoots {
+		if strings.Contains(base, root) {
+			return root
 		}
-	}
-
-	if bestScore <= 2 {
-		return bestMatch
 	}
 
 	return base
